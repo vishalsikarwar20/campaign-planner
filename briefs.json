@@ -1,0 +1,36 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "hash": "73893faa7ddc2a4c56f9f4b03b260623b9daf9c3aa40ce4662044df498159aa9",
+  "briefs": {
+    "forma": {
+      "focus": "forma-1",
+      "risk": "forma-4",
+      "rationale": "Studio edit is a funded placement that reached its placement cap and shows a return rate below the guard limit.",
+      "test": "Test a variation of the studio edit creative featuring user lifestyle imagery against the current product layout."
+    },
+    "orbit": {
+      "focus": "orbit-2",
+      "risk": "orbit-4",
+      "rationale": "Product search is a funded placement that reached its placement cap and maintains a disqualification rate below the guard limit.",
+      "test": "Test a variation of the product search headline highlighting core platform features against the existing text."
+    },
+    "stride": {
+      "focus": "stride-1",
+      "risk": "stride-4",
+      "rationale": "First run is a funded placement that reached its placement cap while keeping its uninstall rate below the guard limit.",
+      "test": "Test a variation of the first run video creative focusing on onboarding simplicity against the current version."
+    }
+  },
+  "usage": {
+    "promptTokenCount": 1083,
+    "candidatesTokenCount": 246,
+    "totalTokenCount": 1329,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1083
+      }
+    ],
+    "serviceTier": "standard"
+  }
+}

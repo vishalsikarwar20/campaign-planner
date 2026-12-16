@@ -1,0 +1,14 @@
+.venv
+.private
+.env*
+**/__pycache__
+node_modules
+dist
+tests
+*.log
+evaluate.py
+prepare.py
+requirements-dev.txt
+*.md
+.git
+.github
