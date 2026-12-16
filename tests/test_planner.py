@@ -30,6 +30,9 @@ class PlannerTests(unittest.TestCase):
                             self.assertGreaterEqual(row["range"][1],row["cpa"])
 
     def test_known_plan(self):
+        smallest = summarize(DATA["forma"],1,8)
+        self.assertGreater(smallest["expected"],0)
+        self.assertEqual(smallest["cpa"],smallest["rows"][0]["cpa"])
         result = self.client.post("/api/optimize",json=self.base).json()
         self.assertEqual([r["amount"] for r in result["rows"]],[420000,320000,260000,0,0])
         self.assertIsNone(result["rows"][-1]["rate"])

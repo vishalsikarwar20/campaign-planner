@@ -10,5 +10,6 @@ evaluate.py
 prepare.py
 requirements-dev.txt
 *.md
+docs
 .git
 .github

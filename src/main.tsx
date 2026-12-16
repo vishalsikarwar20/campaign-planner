@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+import { date, money, num } from "./format";
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { motion, MotionConfig } from "framer-motion";
@@ -19,18 +21,8 @@ import {
   Target,
   Coins,
   ChevronRight,
-  Check,
   ArrowLeftRight,
 } from "lucide-react";
-import {
-  AreaChart,
-  Area,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
 import * as Tabs from "@radix-ui/react-tabs";
 import { Ribbon } from "./Ribbon";
 import {
@@ -45,16 +37,7 @@ import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 
-const num = (n: number) => Math.round(n).toLocaleString("en-US");
-const money = (n: number | null, exact = false) =>
-  n === null
-    ? "—"
-    : n.toLocaleString("en-US", {
-        style: "currency",
-        currency: "USD",
-        minimumFractionDigits: exact ? 2 : 0,
-        maximumFractionDigits: 2,
-      });
+const Trend = lazy(() => import("./Trend"));
 const pct = (n: number | null) => (n === null ? "Pending" : n + "%");
 const views = [
   "Overview",
@@ -64,12 +47,6 @@ const views = [
   "Insights",
 ];
 const colors = ["#6757d8", "#fe7942", "#ac62ce", "#1c9790", "#555c72"];
-const date = (s: string) =>
-  new Date(s + "T00:00:00Z").toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
 function Logo() {
   return (
     <a
@@ -251,89 +228,6 @@ function Metrics({ p, c }: { p: Plan; c: Campaign }) {
         </div>
       ))}
     </div>
-  );
-}
-
-function Trend({ c }: { c: Campaign }) {
-  const [metric, setMetric] = useState("Cost / result");
-  const data = c.ads[0].history.map((w, i) => {
-    const rows = c.ads.map((a) => a.history[i]);
-    const spend = rows.reduce((s, r) => s + r.spend, 0),
-      results = rows.reduce((s, r) => s + r.results, 0);
-    return {
-      label: date(w.date),
-      value:
-        metric === "Cost / result"
-          ? Number((spend / results).toFixed(2))
-          : results,
-    };
-  });
-  return (
-    <section className="panel growth">
-      <div className="row">
-        <h3>Historical performance</h3>
-        <div className="picker">
-          <select
-            aria-label="Performance metric"
-            value={metric}
-            onChange={(e) => setMetric(e.target.value)}
-          >
-            <option>Cost / result</option>
-            <option>Results</option>
-          </select>
-          <ChevronDown />
-        </div>
-      </div>
-      <small>Weekly observations · All ads · {data.length} weeks</small>
-      <div className="trend">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            data={data}
-            margin={{ top: 12, right: 18, left: 0, bottom: 4 }}
-          >
-            <defs>
-              <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#8475ed" stopOpacity=".35" />
-                <stop offset="100%" stopColor="#8475ed" stopOpacity=".02" />
-              </linearGradient>
-            </defs>
-            <CartesianGrid
-              vertical={false}
-              strokeDasharray="3 4"
-              stroke="#dedfe7"
-            />
-            <XAxis
-              dataKey="label"
-              minTickGap={36}
-              tickLine={false}
-              axisLine={false}
-              dy={9}
-            />
-            <YAxis
-              width={48}
-              tickFormatter={(n) => (metric === "Results" ? num(n) : "$" + n)}
-              tickLine={false}
-              axisLine={false}
-              domain={["auto", "auto"]}
-            />
-            <Tooltip
-              formatter={(n) => [
-                metric === "Results" ? num(Number(n)) : money(Number(n), true),
-                metric,
-              ]}
-            />
-            <Area
-              dataKey="value"
-              type="monotone"
-              fill="url(#wash)"
-              stroke="#6555ce"
-              strokeWidth={2.3}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </section>
   );
 }
 
@@ -592,8 +486,9 @@ function Insights({ p, c, brief }: { p: Plan; c: Campaign; brief: Insight }) {
           </p>
           <p>
             <b>Next experiment · </b>
-            {brief.test} Compare cost per result and keep{" "}
-            {c.guard.toLowerCase()} at or below {p.limit}% before expanding.
+            {brief.test} Hold the placement, offer and audience fixed. Compare
+            cost per result and keep {c.guard.toLowerCase()} at or below{" "}
+            {p.limit}% before expanding.
           </p>
           <small>
             Default scenario · Reviews {focus.review}, {risk.review}
@@ -815,7 +710,11 @@ function App() {
                 {view < 3 && <Metrics p={p} c={c} />}
                 {view === 0 && (
                   <div className="charts">
-                    <Trend c={c} />
+                    <Suspense
+                      fallback={<div className="panel">Loading chart?</div>}
+                    >
+                      <Trend c={c} />
+                    </Suspense>
                     <Split p={p} />
                   </div>
                 )}

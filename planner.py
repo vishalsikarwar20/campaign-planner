@@ -35,17 +35,20 @@ def summarize(campaign, budget_cents, limit):
                         "cpa":cpa, "range":[round(cpa*(1+sign*MODEL["spread"]),2) for sign in (-1,1)] if cpa else None,
                         "reason":reason, "sources":[r["id"] for r in rows]})
     remaining = budget_cents
+    total = Decimal(0)
     for option in sorted(options, key=lambda x:(x["cpa"] or float("inf"), x["id"])):
         ceiling = option["cap"]*100
         amount = 0 if option["reason"] else min(remaining, ceiling)
         remaining -= amount
         option["amount"] = amount
-        option["expected"] = round(amount/100/option["cpa"], 2) if amount else 0
+        expected = Decimal(amount) / 100 / Decimal(str(option["cpa"])) if amount else Decimal(0)
+        total += expected
+        option["expected"] = float(round(expected, 6))
         if not option["reason"]:
             option["reason"] = ("Placement cap reached" if amount == ceiling else
                                 "Remaining budget assigned" if amount else "Budget used by lower-cost ads")
-    total = sum(o["expected"] for o in options)
     return dict(campaign=campaign["id"], budget=budget_cents, limit=limit, remaining=remaining,
-                expected=round(total,2), cpa=round((budget_cents-remaining)/100/total,2) if total else None,
+                expected=float(round(total, 6)),
+                cpa=float(round(Decimal(budget_cents-remaining)/100/total,2)) if total else None,
                 rows=options, model=MODEL["method"], coverage=MODEL["coverage_pct"],
                 test_count=MODEL["counts"][2], mae=MODEL["held_out"][MODEL["method"]]["mae"])

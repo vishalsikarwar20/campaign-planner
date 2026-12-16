@@ -1,5 +1,7 @@
 # Yieldline
 
+[Open the live demo](https://campaign-planner-lovat.vercel.app) · [Build checks](https://github.com/vishalsikarwar20/campaign-planner/actions)
+
 An interactive campaign budget planner for agencies. Try three fictional clients, edit the budget and quality threshold, and inspect the decision for each ad. Forecasts use simulated observations. This app does not connect to an ad account or spend money.
 
 ![Yieldline dashboard](docs/dashboard.png)
