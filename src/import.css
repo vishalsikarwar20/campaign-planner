@@ -1,0 +1,169 @@
+.sourceTools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+}
+.sourceTools .client select {
+  max-width: 245px;
+  text-overflow: ellipsis;
+}
+.sourceTools .btn {
+  font-size: 12px;
+  padding: 0 15px;
+  gap: 10px;
+}
+.localBadge {
+  background: #dff7f6;
+  color: #11434b;
+  cursor: default;
+}
+dialog:has(.importer) {
+  width: min(95%, 630px);
+  max-height: 92dvh;
+}
+.importer .eyebrow {
+  color: #5a4c9f;
+  margin-bottom: 14px;
+}
+.importer p {
+  font-size: 14px;
+  margin: 10px 0 14px;
+}
+.importer summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 520;
+  margin: 16px 0;
+}
+.sample {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: #5043a6;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.file {
+  margin-top: 16px;
+  cursor: pointer;
+  background: #f7f7fc;
+  border: 1px dashed #9997b6;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 500;
+  border-radius: 4px;
+  font-size: 15px;
+  position: relative;
+}
+.file:focus-within {
+  outline: 2px solid #7264c2;
+}
+.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.importer .problem {
+  border-left: 3px solid #b73524;
+  color: #8b281e;
+  padding: 10px 13px;
+  background: #fff1ef;
+  overflow-wrap: anywhere;
+}
+.preview {
+  background: #e2f8f9;
+  border-radius: 4px;
+  padding: 16px;
+  font-size: 14px;
+  margin: 16px 0;
+}
+.preview small {
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+.preview > div {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 14px;
+  padding-top: 7px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.importFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.importFields label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 510;
+  min-width: 0;
+}
+.importFields label:first-child {
+  grid-column: 1/-1;
+}
+.importFields input {
+  border: 1px solid var(--border);
+  padding: 9px 10px;
+  border-radius: 4px;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 400;
+  min-width: 0;
+}
+.importer .btn {
+  margin-top: 18px;
+  width: 100%;
+}
+.workspace,
+.dialog,
+.heading,
+.printOnly {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1020px) {
+  .sourceTools {
+    justify-content: flex-start;
+  }
+  .heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 640px) {
+  .sourceTools {
+    width: 100%;
+  }
+  .sourceTools .client select {
+    max-width: 100%;
+  }
+  .sourceTools .btn {
+    flex: 1;
+  }
+  .preview > div {
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+  }
+  .preview > div span:first-child {
+    grid-column: 1/-1;
+    font-weight: 550;
+  }
+  .importFields {
+    grid-template-columns: 1fr;
+  }
+  .importFields input {
+    font-size: 16px;
+  }
+}

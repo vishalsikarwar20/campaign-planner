@@ -21,6 +21,18 @@ Open [the dashboard](http://localhost:8000). For frontend development run `npm r
 
 ## Explore
 
+Choose **Import CSV** beside the client selector or [download the sample template](public/yieldline-template.csv). The sample uses two placements. At $2,000 and an 8% return limit, the planner funds $1,200 and $800. Lower the limit to 5% and $800 stays unallocated.
+
+### Local CSV pilot
+
+Use an authorized, aggregate UTF-8 file for one campaign. Keep the template headers and use the same four or more consecutive week-ending dates for each eligible ad, channel, placement and audience combination. Supply USD spend, impressions, clicks and one consistent confirmed event. Use the same completed review period throughout. For returns, `reviewed` counts orders reviewed and `adverse` counts returns. Repeat a single forward cap per placement in `cap_usd`. Limits are 1 MB, 5,000 rows and 50 placements.
+
+The browser computes cost per result and the adverse rate from summed counts over the latest four weeks. Any week without reviews in that window blocks funding, as do zero aggregate spend or results. Earlier weeks still appear in the history. Estimates assume steady efficiency within approved caps. Neither demo accuracy statistics nor Gemini briefs apply to imports.
+
+Yieldline keeps the import in tab memory. Switching clients, removing the CSV or reloading clears the active import. Reports you download or print remain under your control. Use fictional examples until the agency agrees on the qualifying event, review policy and data handling. The importer does not validate agency permissions or retain a client database.
+
+### Dashboard tools
+
 - **Overview** shows the client, historical performance and recommended spend. Select an ad to inspect its review and source IDs.
 - **Budget planner** takes a dollar budget and a maximum adverse event rate. Eligible ads are ranked by estimated cost per result, with stable ID ordering for ties. The server fills each placement up to its cap in integer cents. An incomplete review prevents funding. The remaining balance can stay unallocated.
 - **Forecasts** presents estimated costs and an empirical range. Constant efficiency within a placement cap is a simplifying assumption. A small change in budget does not imply a change in ad effectiveness.
@@ -40,6 +52,7 @@ python -m pip install -r requirements-dev.txt
 npm run check
 python evaluate.py
 python tests/browser.py http://127.0.0.1:8000
+python tests/import_browser.py http://127.0.0.1:8000
 ```
 
 Browser tests require Chrome and a running app. Use `python evaluate.py --challenge PATH_TO_LOCAL_CHECKOUT` only with a separately available compatible local campaign_agent implementation and its authorized data. That mode prints aggregate evaluation diagnostics and does not overwrite the public model. It uses the date a decision became available, excludes the current case, and broadens from matching placement to same ad to same campaign and event when needed.

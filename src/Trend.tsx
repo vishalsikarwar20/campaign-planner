@@ -18,10 +18,14 @@ export default function Trend({ c }: { c: Campaign }) {
     const spend = rows.reduce((s, r) => s + r.spend, 0),
       results = rows.reduce((s, r) => s + r.results, 0);
     return {
-      label: date(w.date),
+      label:
+        date(w.date) +
+        (c.ads[0].history.length > 52 ? ", " + w.date.slice(0, 4) : ""),
       value:
         metric === "Cost / result"
-          ? Number((spend / results).toFixed(2))
+          ? results
+            ? Number((spend / results).toFixed(2))
+            : null
           : results,
     };
   });

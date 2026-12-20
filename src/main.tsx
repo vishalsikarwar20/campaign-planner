@@ -10,6 +10,8 @@ import {
   ChevronDown,
   SlidersHorizontal,
   Download,
+  Upload,
+  Trash2,
   RotateCcw,
   Printer,
   Menu,
@@ -36,9 +38,13 @@ import {
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
+import "./import.css";
+import { ImportDialog } from "./ImportDialog";
+import { isLocal, localPlan } from "./importer";
 
 const Trend = lazy(() => import("./Trend"));
-const pct = (n: number | null) => (n === null ? "Pending" : n + "%");
+const pct = (n: number | null) =>
+  n === null ? "Pending" : Number(n.toFixed(3)) + "%";
 const views = [
   "Overview",
   "Budget planner",
@@ -124,7 +130,7 @@ function Controls({
   const [budget, setBudget] = useState(String(p.budget / 100));
   const [limit, setLimit] = useState(String(p.limit));
   const changed =
-    Number(budget) * 100 !== p.budget || Number(limit) !== p.limit;
+    Math.round(Number(budget) * 100) !== p.budget || Number(limit) !== p.limit;
   return (
     <form
       className="panel controls"
@@ -174,7 +180,7 @@ function Controls({
         onClick={() => {
           setBudget(String(c.budget));
           setLimit(String(c.limit));
-          onApply(c.budget * 100, c.limit);
+          onApply(Math.round(c.budget * 100), c.limit);
         }}
       >
         <RotateCcw />
@@ -232,11 +238,14 @@ function Metrics({ p, c }: { p: Plan; c: Campaign }) {
 }
 
 function Split({ p }: { p: Plan }) {
+  const channels = new Map<string, number>();
+  for (const r of p.rows)
+    channels.set(r.channel, (channels.get(r.channel) ?? 0) + r.amount);
   const entries = [
-    ...p.rows.map((r, i) => ({
-      name: r.channel,
-      value: r.amount,
-      color: colors[i],
+    ...Array.from(channels, ([name, value], i) => ({
+      name,
+      value,
+      color: colors[i % colors.length],
     })),
     { name: "Unallocated", value: p.remaining, color: "#dedfe6" },
   ].filter((r) => r.value);
@@ -245,9 +254,9 @@ function Split({ p }: { p: Plan }) {
       <h3>Budget allocation</h3>
       <small>Recommended spend by channel</small>
       <div className="split">
-        {entries.map((r) => (
+        {entries.map((r, i) => (
           <div
-            key={r.name}
+            key={i}
             style={{
               width: (r.value / p.budget) * 100 + "%",
               background: r.color,
@@ -256,8 +265,8 @@ function Split({ p }: { p: Plan }) {
         ))}
       </div>
       {entries.length ? (
-        entries.map((r) => (
-          <div key={r.name} className="legend">
+        entries.map((r, i) => (
+          <div key={i} className="legend">
             <i style={{ background: r.color }} />
             {r.name}
             <b>{money(r.value / 100)}</b>
@@ -285,7 +294,7 @@ function Table({
       <div className="row">
         <h3>Ad recommendations</h3>
         <small>
-          {c.guard} ≤ {p.limit}%
+          {c.guard} ≤ {p.limit}%{isLocal(c) ? " · Latest four weeks" : ""}
         </small>
       </div>
       <div className="scroll">
@@ -321,6 +330,7 @@ function Table({
                   </button>
                   <small>
                     {r.channel} · {r.placement}
+                    {isLocal(c) ? " · " + r.audience : ""}
                   </small>
                 </td>
                 <td>{money(r.observed, true)}</td>
@@ -346,32 +356,52 @@ function Table({
   );
 }
 function Forecast({ p }: { p: Plan }) {
+  const local = p.model === "import";
   return (
     <section className="panel">
       <h3>Forecast cost per result</h3>
-      <p>
-        Each range uses past prediction errors on fictional campaigns. It
-        describes uncertainty under similar conditions.
-      </p>
+      {local ? (
+        <p>
+          Estimated from total spend divided by confirmed results over the
+          latest four weeks. These are historical estimates without a validated
+          prediction range.
+        </p>
+      ) : (
+        <p>
+          Each range uses past prediction errors on fictional campaigns. It
+          describes uncertainty under similar conditions.
+        </p>
+      )}
       {p.rows.map((r) => (
         <div className="forecast" key={r.id}>
-          <b>{r.name}</b>
+          <b>
+            {r.name}
+            {local && (
+              <small>
+                {r.channel} · {r.placement} · {r.audience}
+              </small>
+            )}
+          </b>
           <span>{money(r.cpa, true)}</span>
           <small>
             {r.range
               ? r.range.map((n) => money(n, true)).join(" – ")
-              : "Insufficient data"}
+              : r.cpa !== null
+                ? "4-week rate"
+                : "Insufficient data"}
           </small>
           <span>{r.expected ? num(r.expected) + " results" : "No spend"}</span>
         </div>
       ))}
-      <p className="note">
-        {p.model === "ridge" ? "Ridge regression" : "Recent historical rate"} ·{" "}
-        {p.test_count} held-out demo observations · Mean absolute error{" "}
-        {money(p.mae, true)} · {p.coverage}% of observed costs fell inside the
-        estimated ranges. Estimates assume similar performance as spending
-        changes.
-      </p>
+      {!local && (
+        <p className="note">
+          {p.model === "ridge" ? "Ridge regression" : "Recent historical rate"}{" "}
+          · {p.test_count} held-out demo observations · Mean absolute error{" "}
+          {money(p.mae, true)} · {p.coverage}% of observed costs fell inside the
+          estimated ranges. Estimates assume similar performance as spending
+          changes.
+        </p>
+      )}
     </section>
   );
 }
@@ -386,19 +416,30 @@ function Compare({ p, c }: { p: Plan; c: Campaign }) {
     ["Clicks", (r) => num(r.clicks)],
     ["Historical spend", (r) => money(r.spend)],
     ["Confirmed results", (r) => num(r.results)],
-    ["Cost per click", (r) => money(r.spend / r.clicks, true)],
+    [
+      "Cost per click",
+      (r) => money(r.clicks ? r.spend / r.clicks : null, true),
+    ],
     [
       "Cost per 1,000 views",
-      (r) => money((r.spend / r.impressions) * 1000, true),
+      (r) =>
+        money(r.impressions ? (r.spend / r.impressions) * 1000 : null, true),
     ],
     [
       "Click-to-result rate",
-      (r) => ((r.results / r.clicks) * 100).toFixed(2) + "%",
+      (r) => (r.clicks ? ((r.results / r.clicks) * 100).toFixed(2) + "%" : "—"),
     ],
     [c.guard, (r) => pct(r.rate)],
     ["Forecast cost", (r) => money(r.cpa, true)],
     ["Recommendation", (r) => r.reason],
   ];
+  if (rows.length < 2)
+    return (
+      <section className="panel">
+        <h3>Compare ads</h3>
+        <p>Import at least two placements to compare performance.</p>
+      </section>
+    );
   return (
     <section className="panel">
       <h3>Compare ads</h3>
@@ -429,7 +470,7 @@ function Compare({ p, c }: { p: Plan; c: Campaign }) {
                           value={r.id}
                           disabled={pair[1 - i] === r.id}
                         >
-                          {r.name}
+                          {r.name} · {r.channel} / {r.placement} · {r.audience}
                         </option>
                       ))}
                     </select>
@@ -455,10 +496,10 @@ function Compare({ p, c }: { p: Plan; c: Campaign }) {
   );
 }
 
-function Insights({ p, c, brief }: { p: Plan; c: Campaign; brief: Insight }) {
-  const preset = c.limit === p.limit && c.budget * 100 === p.budget;
-  const focus = p.rows.find((r) => r.id === brief.focus)!;
-  const risk = p.rows.find((r) => r.id === brief.risk)!;
+function Insights({ p, c, brief }: { p: Plan; c: Campaign; brief?: Insight }) {
+  const preset = brief && c.limit === p.limit && c.budget * 100 === p.budget;
+  const focus = p.rows.find((r) => r.id === brief?.focus)!;
+  const risk = p.rows.find((r) => r.id === brief?.risk)!;
   return (
     <section className="panel insights">
       <div className="eyebrow">
@@ -503,7 +544,11 @@ function Insights({ p, c, brief }: { p: Plan; c: Campaign; brief: Insight }) {
           {p.rows.map((r) => (
             <p key={r.id}>
               <b>
-                {r.name} · {money(r.amount / 100)} ·{" "}
+                {r.name}
+                {isLocal(c)
+                  ? " / " + r.channel + " · " + r.placement + " · " + r.audience
+                  : ""}{" "}
+                · {money(r.amount / 100)} ·{" "}
               </b>
               {r.reason}.
             </p>
@@ -542,14 +587,17 @@ function Modal({
   );
 }
 
-type Bundle = { c: Campaign; p: Plan; brief: Insight };
+type Bundle = { c: Campaign; p: Plan; brief?: Insight };
 function App() {
   const [list, setList] = useState<Campaign[]>([]);
   const [data, setData] = useState<Bundle>();
   const [view, setView] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [modal, setModal] = useState<Row | "report" | "about" | null>(null);
+  const [modal, setModal] = useState<
+    Row | "report" | "about" | "import" | null
+  >(null);
+  const previousDemo = useRef<Bundle | null>(null);
   const [menu, setMenu] = useState(false);
   const target = useRef<HTMLElement>(null);
   function go(i: number) {
@@ -575,6 +623,7 @@ function App() {
         limit: c.limit,
       });
       setData({ c, p, brief });
+      previousDemo.current = null;
     } catch {
       setError(true);
     } finally {
@@ -594,6 +643,11 @@ function App() {
   }, []);
   async function update(budget: number, limit: number) {
     if (!data) return;
+    if (isLocal(data.c)) {
+      setError(false);
+      setData({ c: data.c, p: localPlan(data.c, budget, limit) });
+      return;
+    }
     setBusy(true);
     setError(false);
     try {
@@ -654,36 +708,68 @@ function App() {
             </button>
           </div>
         )}
-        {p && c && brief ? (
+        {p && c ? (
           <>
             <div className="heading">
               <div>
                 <div className="title">
                   <h2>{view === 0 ? "Campaign overview" : views[view]}</h2>
-                  <button className="demo" onClick={() => setModal("about")}>
-                    <span />
-                    Demo data
-                    <Info size={13} />
-                  </button>
+                  {isLocal(c) ? (
+                    <span className="demo localBadge">Local CSV</span>
+                  ) : (
+                    <button className="demo" onClick={() => setModal("about")}>
+                      <span />
+                      Demo data
+                      <Info size={13} />
+                    </button>
+                  )}
                 </div>
                 <small>
-                  {c.name} · {c.event} · As of {date(c.as_of)}, 2026
+                  {isLocal(c) ? c.client : c.name} · {c.event} · As of{" "}
+                  {date(c.as_of)}, {c.as_of.slice(0, 4)}
                 </small>
               </div>
-              <div className="picker client">
-                <select
-                  aria-label="Select client"
-                  value={c.id}
-                  disabled={busy}
-                  onChange={(e) => load(e.target.value)}
-                >
-                  {list.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.client}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown />
+              <div className="sourceTools">
+                <div className="picker client">
+                  <select
+                    aria-label="Select client"
+                    value={c.id}
+                    disabled={busy}
+                    onChange={(e) => load(e.target.value)}
+                  >
+                    {isLocal(c) && <option value={c.id}>{c.client}</option>}
+                    {list.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.client}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown />
+                </div>
+                {isLocal(c) ? (
+                  <button
+                    className="btn outline"
+                    disabled={busy}
+                    onClick={() => {
+                      setData(previousDemo.current!);
+                      previousDemo.current = null;
+                      setView(0);
+                      setError(false);
+                    }}
+                  >
+                    <Trash2 />
+                    Remove CSV
+                  </button>
+                ) : (
+                  <button
+                    className="btn outline"
+                    disabled={busy}
+                    onClick={() => setModal("import")}
+                  >
+                    <Upload />
+                    Import CSV
+                  </button>
+                )}
               </div>
             </div>
             <Tabs.Root
@@ -711,7 +797,7 @@ function App() {
                 {view === 0 && (
                   <div className="charts">
                     <Suspense
-                      fallback={<div className="panel">Loading chart?</div>}
+                      fallback={<div className="panel">Loading chart…</div>}
                     >
                       <Trend c={c} />
                     </Suspense>
@@ -741,7 +827,8 @@ function App() {
             <article className="printOnly">
               <h2>Yieldline / {c.client}</h2>
               <p>
-                Fictional demonstration · {c.name} · {c.as_of} · {c.event}
+                {isLocal(c) ? "Local CSV" : "Fictional demonstration"} ·{" "}
+                {c.name} · {c.as_of} · {c.event}
               </p>
               <Metrics p={p} c={c} />
               <Table p={p} c={c} inspect={() => {}} />
@@ -750,7 +837,25 @@ function App() {
             </article>
             {modal && (
               <Modal close={() => setModal(null)}>
-                {modal === "report" ? (
+                {modal === "import" ? (
+                  <ImportDialog
+                    onImport={(campaign) => {
+                      previousDemo.current = data!;
+                      setData({
+                        c: campaign,
+                        p: localPlan(
+                          campaign,
+                          Math.round(campaign.budget * 100),
+                          campaign.limit,
+                        ),
+                      });
+                      setError(false);
+                      setView(0);
+                      setModal(null);
+                      target.current?.scrollIntoView();
+                    }}
+                  />
+                ) : modal === "report" ? (
                   <>
                     <h3>Export report</h3>
                     <p>
@@ -813,8 +918,11 @@ function App() {
                       {c.guard} · {pct(modal.rate)} against {p.limit}% maximum.
                     </p>
                     <small>
-                      Demo evidence · {modal.review} · {modal.sources[0]}{" "}
-                      through {modal.sources.at(-1)}
+                      {isLocal(c) ? "CSV quality records" : "Demo evidence"} ·{" "}
+                      {modal.review} ·{" "}
+                      {isLocal(c)
+                        ? modal.sources.length + " weekly records"
+                        : modal.sources[0] + " through " + modal.sources.at(-1)}
                     </small>
                   </>
                 )}
@@ -827,7 +935,11 @@ function App() {
       </main>
       <footer className="wrap">
         <Logo />
-        <small>Fictional campaigns · USD · For demonstration only</small>
+        <small>
+          {c && isLocal(c)
+            ? "Local CSV · USD · Cleared on reload or client switch"
+            : "Fictional campaigns · USD · For demonstration only"}
+        </small>
       </footer>
     </>
   );
