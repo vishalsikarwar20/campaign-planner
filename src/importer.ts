@@ -30,6 +30,8 @@ type Placement = Omit<Ad, "history"> & { history: Period[] };
 export type LocalCampaign = Omit<Campaign, "ads"> & {
   ads: Placement[];
   local: true;
+  delayWeeks: number;
+  example: boolean;
 };
 export function isLocal(c: Campaign): c is LocalCampaign {
   return "local" in c && c.local === true;
@@ -167,6 +169,48 @@ export function parseHistory(text: string, today: string): Placement[] {
   return ads;
 }
 
+function unitCost(periods: Period[]) {
+  const results = periods.reduce((n, w) => n + w.results, 0);
+  const cents = periods.reduce((n, w) => n + w.cents, 0);
+  return results > 0 && cents > 0 ? cents / results / 100 : null;
+}
+
+// Each forecast is made before the target week starts. Hold back any
+// preceding weeks whose outcomes would still be settling at that point.
+export function backtest(c: LocalCampaign) {
+  const start = 4 + c.delayWeeks;
+  const checks = c.ads.flatMap((ad) =>
+    ad.history.slice(start).map((week, i) => {
+      const prior = ad.history.slice(i, i + 4);
+      const predicted = unitCost(prior);
+      const actual = unitCost([week]);
+      const error =
+        predicted !== null && actual !== null ? predicted - actual : null;
+      return {
+        id: ad.id,
+        name: ad.name,
+        channel: ad.channel,
+        placement: ad.placement,
+        audience: ad.audience,
+        from: prior[0].date,
+        through: prior[3].date,
+        date: week.date,
+        predicted,
+        actual,
+        error,
+      };
+    }),
+  );
+  const errors = checks.flatMap((r) => (r.error === null ? [] : [r.error]));
+  const mae = errors.length
+    ? errors.reduce((n, v) => n + Math.abs(v), 0) / errors.length
+    : null;
+  const bias = errors.length
+    ? errors.reduce((n, v) => n + v, 0) / errors.length
+    : null;
+  return { checks, mae, bias, count: errors.length, minimum: start + 1 };
+}
+
 export function localPlan(
   c: LocalCampaign,
   budget: number,
@@ -181,14 +225,12 @@ export function localPlan(
     ) => periods.reduce((n, r) => n + r[key], 0);
     const results = sum("results"),
       spend = sum("cents") / 100;
-    const confirmed = sum("results", recent),
-      cost = sum("cents", recent);
     const reviewed = sum("reviewed", recent),
       adverse = sum("adverse", recent);
     const rate = recent.every((w) => w.reviewed > 0)
       ? (100 * adverse) / reviewed
       : null;
-    const cpa = confirmed > 0 && cost > 0 ? cost / confirmed / 100 : null;
+    const cpa = unitCost(recent);
     let reason = "";
     if (!ad.cap) reason = "Placement closed by its spending cap";
     else if (rate === null)

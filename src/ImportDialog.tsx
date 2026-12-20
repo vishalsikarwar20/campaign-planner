@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { parseHistory, maxBytes, type LocalCampaign } from "./importer";
 import { money, num } from "./format";
+import sample from "./pilot.csv?raw";
 
 export function ImportDialog({
   onImport,
@@ -15,11 +16,13 @@ export function ImportDialog({
 }) {
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
+  const [example, setExample] = useState(false);
   const [ads, setAds] = useState<LocalCampaign["ads"]>();
   async function choose(file?: File) {
     setError("");
     setAds(undefined);
     if (!file) return;
+    setExample(false);
     if (!/\.csv$/i.test(file.name) || file.size > maxBytes) {
       setError("Choose a CSV file up to 1 MB.");
       return;
@@ -64,7 +67,23 @@ export function ImportDialog({
             Use weekly totals for one campaign. Your data stays in this tab and
             clears when you switch clients, remove it or reload.
           </p>
-          <a className="sample" href="/yieldline-template.csv" download>
+          <button
+            className="btn outline"
+            onClick={() => {
+              setError("");
+              setExample(true);
+              setAds(parseHistory(sample, "2026-06-21"));
+            }}
+            disabled={reading}
+          >
+            Try eight-week sample <ArrowRight />
+          </button>
+          <a
+            style={{ marginTop: 14 }}
+            className="sample"
+            href="/yieldline-template.csv"
+            download
+          >
             <Download size={16} />
             Download CSV template
           </a>
@@ -117,9 +136,11 @@ export function ImportDialog({
             const val = (s: string) => String(data.get(s)).trim();
             onImport({
               local: true,
+              example,
+              delayWeeks: Number(val("delay")),
               id: "import",
               client: val("client"),
-              name: "Imported campaign",
+              name: example ? "Fictional pilot" : "Imported campaign",
               event: val("event"),
               guard: val("guard"),
               as_of: weeks.at(-1)!.date,
@@ -153,6 +174,7 @@ export function ImportDialog({
               Campaign name
               <input
                 name="client"
+                defaultValue={example ? "Fictional pilot" : ""}
                 required
                 pattern=".*\S.*"
                 maxLength={60}
@@ -203,10 +225,23 @@ export function ImportDialog({
                 defaultValue="2000"
               />
             </label>
+            <label>
+              Reporting delay (weeks)
+              <input
+                type="number"
+                name="delay"
+                min="0"
+                max="52"
+                step="1"
+                required
+                defaultValue="0"
+              />
+            </label>
           </div>
           <small>
-            Check the event, quality limit and budget before planning. Estimates
-            use the latest four weeks.
+            For forecast checks, enter the number of weeks until results are
+            final, rounded up. Use zero for immediate reporting. Current plans
+            use the latest four finalized weeks.
           </small>
           <button className="btn black">
             Use campaign <ArrowRight />

@@ -1,3 +1,42 @@
+.checkStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 20px 0;
+}
+.checkStats div {
+  font-size: 14px;
+  padding: 18px;
+  border-radius: 4px;
+  background: #f4f3fc;
+}
+.checkStats div:first-child {
+  background: #e2f8f9;
+}
+.checkStats strong {
+  display: block;
+  font-size: 26px;
+  font-weight: 520;
+  letter-spacing: -0.04em;
+}
+.validation .scroll {
+  margin: 16px 0;
+}
+@media (max-width: 640px) {
+  .checkStats {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .checkStats div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+  }
+  .checkStats strong {
+    font-size: 20px;
+  }
+}
 .sourceTools {
   display: flex;
   gap: 10px;

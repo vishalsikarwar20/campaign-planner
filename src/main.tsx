@@ -40,6 +40,7 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import "./import.css";
 import { ImportDialog } from "./ImportDialog";
+import { Validation } from "./Validation";
 import { isLocal, localPlan } from "./importer";
 
 const Trend = lazy(() => import("./Trend"));
@@ -804,6 +805,7 @@ function App() {
                     <Split p={p} />
                   </div>
                 )}
+                {view === 2 && isLocal(c) && <Validation campaign={c} />}
                 {view === 2 && <Forecast p={p} />}
                 {view === 3 && <Compare p={p} c={c} />}
                 {view === 4 && <Insights p={p} c={c} brief={brief} />}
@@ -834,6 +836,7 @@ function App() {
               <Table p={p} c={c} inspect={() => {}} />
               <Insights c={c} p={p} brief={brief} />
               <Forecast p={p} />
+              {isLocal(c) && <Validation campaign={c} summary />}
             </article>
             {modal && (
               <Modal close={() => setModal(null)}>
@@ -850,7 +853,7 @@ function App() {
                         ),
                       });
                       setError(false);
-                      setView(0);
+                      setView(campaign.example ? 2 : 0);
                       setModal(null);
                       target.current?.scrollIntoView();
                     }}

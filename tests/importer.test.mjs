@@ -1,7 +1,36 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseHistory, localPlan } from "../src/importer.ts";
+import { parseHistory, localPlan, backtest } from "../src/importer.ts";
+
+const pilot = (delayWeeks = 0) => ({
+  ads: parseHistory(readFileSync("src/pilot.csv", "utf8"), "2026-06-21"),
+  delayWeeks,
+});
+test("rolling costs use only the four available earlier weeks", () => {
+  const c = pilot();
+  const result = backtest(c);
+  assert.equal(result.count, 8);
+  const first = result.checks[0];
+  assert.equal(first.predicted, 10);
+  assert.equal(first.actual, 12);
+  assert.equal(first.error, -2);
+  c.ads[0].history[4].cents = 50000;
+  assert.equal(backtest(c).checks[0].predicted, 10);
+  const delayed = backtest({ ...c, delayWeeks: 1 });
+  assert.equal(delayed.count, 6);
+  assert.equal(delayed.checks[0].date, "2026-06-07");
+  assert.equal(delayed.checks[0].predicted, 10);
+});
+test("missing cost labels are excluded and insufficient data gives no score", () => {
+  const c = pilot(3);
+  c.ads[0].history[7].results = 0;
+  const scores = backtest(c);
+  assert.equal(scores.count, 1);
+  assert.equal(scores.mae, 1);
+  assert.equal(scores.bias, 1);
+  assert.equal(backtest(pilot(4)).mae, null);
+});
 import { reportText } from "../src/api.ts";
 
 const template = readFileSync("public/yieldline-template.csv", "utf8")

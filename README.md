@@ -25,6 +25,10 @@ Choose **Import CSV** beside the client selector or [download the sample templat
 
 ### Local CSV pilot
 
+To try the accuracy check without a file, select **Import CSV → Try eight-week sample → Use campaign**. The Forecasts tab compares each placement's four-week pooled cost per confirmed result to the cost actually observed in a later week. For example, the first sample prediction uses $1,000 and 100 results through May 24 to forecast $10 per result. The following week cost $12 per result, an absolute error of $2.
+
+Enter the number of whole weeks required to finalize results, rounded up. The check skips that many weeks before each target, so a one-week reporting delay requires at least six weeks of history. This assumes a consistent delay and finalized historical totals. Revised figures that were unavailable at prediction time could bias results. Mean absolute error and average signed bias give equal weight to each scorable placement-week. Zero spend or zero outcomes make a period unscorable. Historical checks cover all placements and do not measure the effect of reallocating spend.
+
 Use an authorized, aggregate UTF-8 file for one campaign. Keep the template headers and use the same four or more consecutive week-ending dates for each eligible ad, channel, placement and audience combination. Supply USD spend, impressions, clicks and one consistent confirmed event. Use the same completed review period throughout. For returns, `reviewed` counts orders reviewed and `adverse` counts returns. Repeat a single forward cap per placement in `cap_usd`. Limits are 1 MB, 5,000 rows and 50 placements.
 
 The browser computes cost per result and the adverse rate from summed counts over the latest four weeks. Any week without reviews in that window blocks funding, as do zero aggregate spend or results. Earlier weeks still appear in the history. Estimates assume steady efficiency within approved caps. Neither demo accuracy statistics nor Gemini briefs apply to imports.

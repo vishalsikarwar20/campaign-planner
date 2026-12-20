@@ -73,7 +73,9 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
 export function reportText(c: Campaign, p: Plan) {
   const data = [
     [
-      p.model === "import" ? "Imported campaign" : "Fictional demo",
+      p.model === "import" && !("example" in c && c.example)
+        ? "Imported campaign"
+        : "Fictional demo",
       "As of",
       "Budget USD",
       "Unallocated USD",
