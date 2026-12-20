@@ -1,4 +1,33 @@
 import test from "node:test";
+import { answer } from "../src/questions.ts";
+
+test("chat previews preserve the current plan and enforce the planner bounds", () => {
+  const c = campaign();
+  const plan = localPlan(c, 200000, 8);
+  assert.deepEqual(answer("What if $2,500 at 5%?", c, plan).scenario, {
+    budget: 250000,
+    limit: 5,
+  });
+  assert.deepEqual(answer("0%", c, plan).scenario, {
+    budget: 200000,
+    limit: 0,
+  });
+  assert.equal(answer("$1,000,001", c, plan).scenario, undefined);
+  assert.equal(answer("101%", c, plan).scenario, undefined);
+  assert.equal(plan.budget, 200000);
+});
+test("answers use the current rows, including follow-ups and held ads", () => {
+  const c = campaign();
+  const plan = localPlan(c, 200000, 5);
+  const best = answer("Which ad is best?", c, plan);
+  assert.match(best.text, /Canvas tote/);
+  assert.match(
+    answer("Why it?", c, plan, undefined, best.rows[0].id).text,
+    /Canvas tote/,
+  );
+  assert.match(answer("Why Google?", c, plan).text, /exceeds 5%/);
+  assert.match(answer("Why hold funds?", c, plan).text, /800.00 left/);
+});
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseHistory, localPlan, backtest } from "../src/importer.ts";

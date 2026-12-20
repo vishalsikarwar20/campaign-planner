@@ -4,6 +4,8 @@ import sys
 from playwright.sync_api import sync_playwright, expect
 
 url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8766"
+out=Path(".private")
+out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     for width in (1366,390):
@@ -36,7 +38,7 @@ with sync_playwright() as pw:
         expect(p.locator(".workspace .trend svg").first).to_be_visible()
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
         p.get_by_role("tab",name="Budget planner").click()
-        p.locator("input").last.fill("5")
+        p.locator(".controls input").last.fill("5")
         p.get_by_text("Update plan",exact=True).click()
         expect(p.locator(".workspace")).to_contain_text("$800 unallocated")
         p.get_by_role("tab",name="Forecasts").click()
@@ -47,17 +49,37 @@ with sync_playwright() as pw:
         expect(p.locator(".workspace")).to_contain_text("7.5%")
         p.get_by_role("tab",name="Insights").click()
         expect(p.locator(".workspace")).not_to_contain_text("Gemini")
+        p.get_by_role("tab",name="Assistant").click()
+        box=p.get_by_label("Ask about this campaign")
+        box.fill("Why Google?")
+        box.press("Enter")
+        expect(p.get_by_role("log")).to_contain_text("Everyday bag")
+        box.fill("$1500 at 8%")
+        box.press("Enter")
+        expect(p.get_by_role("log")).to_contain_text("Preview")
+        p.get_by_text("Clear chat").click()
+        expect(p.get_by_role("log")).not_to_contain_text("Everyday bag")
         p.get_by_text("Export report").click()
+        p.get_by_label("Agency name").fill("Sample Agency")
+        p.get_by_label("Note for the client").fill("Fictional example. Review the proposed return limit. The stricter threshold leaves $800 available until the second placement qualifies.")
+        expect(p.locator("dialog")).to_contain_text("Original vs. proposed")
         with p.expect_download() as dl:
             p.get_by_role("button",name="Download CSV").click()
         report=dl.value.path().read_text()
         assert "Pilot sample" in report and "Fictional" not in report
         p.emulate_media(media="print")
         expect(p.locator(".printOnly")).to_contain_text("Pilot sample")
-        expect(p.locator(".printOnly")).not_to_contain_text("Fictional")
+        expect(p.locator(".printOnly")).to_contain_text("Sample Agency")
+        expect(p.locator(".printOnly")).to_contain_text("Review the proposed return limit.")
+        expect(p.locator(".printOnly")).to_contain_text("Original vs. proposed")
+        if width==1366:
+            p.screenshot(path=out/"proposal.png",full_page=True)
+            p.pdf(path=out/"sample-proposal.pdf",format="A4",print_background=True,margin={k:"12mm" for k in ["top","right","bottom","left"]})
+        expect(p.locator(".printOnly > p").first).to_contain_text("Local CSV")
         p.emulate_media(media="screen")
         p.get_by_role("button",name="Remove CSV").click()
         expect(p.locator("body")).not_to_contain_text("Pilot sample")
+        expect(p.locator("body")).not_to_contain_text("Sample Agency")
         assert not [r for r in requests if not (r[0]=="GET" and "/assets/" in r[1])],requests
         launch.click()
         choose(b"\n".join(template.splitlines()[:5]))

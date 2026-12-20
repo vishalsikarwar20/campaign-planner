@@ -41,6 +41,7 @@ import "./style.css";
 import "./import.css";
 import { ImportDialog } from "./ImportDialog";
 import { Validation } from "./Validation";
+import { Assistant } from "./Assistant";
 import { isLocal, localPlan } from "./importer";
 
 const Trend = lazy(() => import("./Trend"));
@@ -52,6 +53,7 @@ const views = [
   "Forecasts",
   "Compare",
   "Insights",
+  "Assistant",
 ];
 const colors = ["#6757d8", "#fe7942", "#ac62ce", "#1c9790", "#555c72"];
 function Logo() {
@@ -588,7 +590,36 @@ function Modal({
   );
 }
 
-type Bundle = { c: Campaign; p: Plan; brief?: Insight };
+type Bundle = {
+  c: Campaign;
+  p: Plan;
+  original: Plan;
+  brief?: Insight;
+  agency?: string;
+  note?: string;
+};
+function Changes({ data }: { data: Bundle }) {
+  const { original, p, c } = data;
+  if (original.budget === p.budget && original.limit === p.limit) return null;
+  return (
+    <div className="proposalChanges">
+      <b>Original vs. proposed</b>
+      <p>
+        Budget {money(original.budget / 100)} → {money(p.budget / 100)} ·{" "}
+        {c.guard} limit {original.limit}% → {p.limit}%
+      </p>
+      <p>
+        Planned spend {money((original.budget - original.remaining) / 100)} →{" "}
+        {money((p.budget - p.remaining) / 100)} · Estimated results{" "}
+        {num(original.expected)} → {num(p.expected)}
+      </p>
+      <small>
+        Both scenarios use the same historical evidence. Changes are estimates,
+        not realized gains.
+      </small>
+    </div>
+  );
+}
 function App() {
   const [list, setList] = useState<Campaign[]>([]);
   const [data, setData] = useState<Bundle>();
@@ -623,7 +654,7 @@ function App() {
         budget: c.budget * 100,
         limit: c.limit,
       });
-      setData({ c, p, brief });
+      setData({ c, p, original: p, brief });
       previousDemo.current = null;
     } catch {
       setError(true);
@@ -646,7 +677,7 @@ function App() {
     if (!data) return;
     if (isLocal(data.c)) {
       setError(false);
-      setData({ c: data.c, p: localPlan(data.c, budget, limit) });
+      setData({ ...data, p: localPlan(data.c, budget, limit) });
       return;
     }
     setBusy(true);
@@ -665,7 +696,7 @@ function App() {
     }
   }
   const { p, c, brief } = data || {};
-  const links = ["Overview", "Budget planner", "Compare", "Insights"];
+  const links = views.filter((n) => n !== "Forecasts");
   return (
     <>
       <header>
@@ -709,7 +740,7 @@ function App() {
             </button>
           </div>
         )}
-        {p && c ? (
+        {data && p && c ? (
           <>
             <div className="heading">
               <div>
@@ -809,6 +840,21 @@ function App() {
                 {view === 2 && <Forecast p={p} />}
                 {view === 3 && <Compare p={p} c={c} />}
                 {view === 4 && <Insights p={p} c={c} brief={brief} />}
+                <div hidden={view !== 5}>
+                  <Assistant
+                    key={c.id + ":" + p.budget + ":" + p.limit}
+                    c={c}
+                    p={p}
+                    brief={brief}
+                    inspect={setModal}
+                    apply={(preview) => {
+                      if (!busy) {
+                        setData({ ...data, p: preview });
+                        go(1);
+                      }
+                    }}
+                  />
+                </div>
                 {view < 2 && <Table p={p} c={c} inspect={setModal} />}
                 <div className="actions">
                   {view !== 1 && (
@@ -827,11 +873,18 @@ function App() {
               </div>
             </Tabs.Root>
             <article className="printOnly">
-              <h2>Yieldline / {c.client}</h2>
+              <div className="proposalBrand">
+                {data.agency?.trim() || "Yieldline"} · Media budget proposal
+              </div>
+              <h2>{c.client}</h2>
               <p>
-                {isLocal(c) ? "Local CSV" : "Fictional demonstration"} ·{" "}
-                {c.name} · {c.as_of} · {c.event}
+                {isLocal(c) && !c.example
+                  ? "Local CSV"
+                  : "Fictional demonstration"}{" "}
+                · {c.name} · {c.as_of} · {c.event}
               </p>
+              {data.note?.trim() && <p className="agencyNote">{data.note}</p>}
+              <Changes data={data} />
               <Metrics p={p} c={c} />
               <Table p={p} c={c} inspect={() => {}} />
               <Insights c={c} p={p} brief={brief} />
@@ -844,14 +897,12 @@ function App() {
                   <ImportDialog
                     onImport={(campaign) => {
                       previousDemo.current = data!;
-                      setData({
-                        c: campaign,
-                        p: localPlan(
-                          campaign,
-                          Math.round(campaign.budget * 100),
-                          campaign.limit,
-                        ),
-                      });
+                      const initial = localPlan(
+                        campaign,
+                        Math.round(campaign.budget * 100),
+                        campaign.limit,
+                      );
+                      setData({ c: campaign, p: initial, original: initial });
                       setError(false);
                       setView(campaign.example ? 2 : 0);
                       setModal(null);
@@ -865,6 +916,35 @@ function App() {
                       {c.client} · {money(p.budget / 100)} budget · {c.guard} ≤{" "}
                       {p.limit}%
                     </p>
+                    <Changes data={data} />
+                    <div className="proposalFields">
+                      <label>
+                        Agency name
+                        <input
+                          placeholder="Yieldline"
+                          maxLength={70}
+                          value={data.agency ?? ""}
+                          onChange={(e) =>
+                            setData({ ...data, agency: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        Note for the client
+                        <textarea
+                          rows={3}
+                          maxLength={500}
+                          placeholder="Explain the recommendation or decision needed."
+                          value={data.note ?? ""}
+                          onChange={(e) =>
+                            setData({ ...data, note: e.target.value })
+                          }
+                        />
+                      </label>
+                      <small>
+                        Shown in the PDF only. These details stay in this tab.
+                      </small>
+                    </div>
                     <div className="buttons">
                       <button
                         className="btn black"

@@ -37,6 +37,12 @@ Yieldline keeps the import in tab memory. Switching clients, removing the CSV or
 
 ### Dashboard tools
 
+- **Client proposal** starts in Export report. Enter your agency name and a recommendation, then choose Print / PDF. If you changed the budget or quality limit, the report compares the starting scenario and the proposal. Estimates are calculated from the same evidence. Agency details stay in the tab and are excluded from the CSV.
+
+- **Assistant** answers focused questions about the active plan. Try “Which ad is best?”, “Why Google?”, “What should I test?” or “$2,500 at 5%”. Check the evidence or preview a change, then choose **Apply to planner** to update the budget. Each preview starts from the applied plan. Changing clients or plan settings clears the conversation.
+
+Answers use local rules and prepared Gemini suggestions for matching demo scenarios. There is no live model call. Demo previews send only the campaign ID, budget and quality limit to the existing API. Imported plans and their previews stay in the browser.
+
 - **Overview** shows the client, historical performance and recommended spend. Select an ad to inspect its review and source IDs.
 - **Budget planner** takes a dollar budget and a maximum adverse event rate. Eligible ads are ranked by estimated cost per result, with stable ID ordering for ties. The server fills each placement up to its cap in integer cents. An incomplete review prevents funding. The remaining balance can stay unallocated.
 - **Forecasts** presents estimated costs and an empirical range. Constant efficiency within a placement cap is a simplifying assumption. A small change in budget does not imply a change in ad effectiveness.

@@ -12,6 +12,14 @@ Verified the production build locally with six Node import tests and seven Pytho
 
 Added an eight-week fictional example and in-browser rolling accuracy checks for imported campaigns. Forecasts and printed reports include mean absolute error, signed bias and coverage. The detailed table shows forecast and target dates. Eight Node tests, seven Python tests and the desktop and mobile import checks passed. No real-world accuracy claim follows from this pilot.
 
+## Campaign assistant · 20 December 2026
+
+Added in-tab campaign Q&A, ad evidence, contextual follow-ups and budget previews with explicit application. Uses the active plan and precomputed demo insights. No free-form questions are submitted to an external model. Imported previews run locally. A live Gemini integration remains deferred until usage and data handling are agreed.
+
+## Client proposal · 20 December 2026
+
+Agencies can brand the printable proposal, add a client note and compare their current scenario against the starting plan. These changes are projections only. Agency notes stay with their campaign in the current tab.
+
 ## Next milestone
 
-Validate the importer with one consenting agency. Confirm its outcome definition, review windows, cap policy and retention agreement. Compare forecasts against held-out agency observations before making performance claims. No agency data has been collected.
+Prepare a repeatable agency sales demo and pilot offer using the fictional example, then validate with a consenting agency. Confirm the outcome definition, review windows, cap policy, retention agreement and hosting terms before client use. Compare forecasts against held-out agency observations before making performance claims. No agency data has been collected.

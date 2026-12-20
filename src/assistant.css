@@ -1,0 +1,146 @@
+.proposalFields label {
+  display: grid;
+  font-size: 14px;
+  font-weight: 520;
+  gap: 6px;
+  margin: 14px 0;
+}
+.proposalFields input,
+.proposalFields textarea {
+  font: 400 16px "Inter Variable";
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cbcbd4;
+  border-radius: 4px;
+}
+.proposalChanges {
+  background: #f2f1ff;
+  border-left: 3px solid #6856db;
+  padding: 14px;
+  font-size: 14px;
+  break-inside: avoid;
+}
+.proposalChanges p,
+.dialog .proposalChanges p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.proposalBrand {
+  font:
+    500 12px "IBM Plex Mono",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-top: 4px solid #6757d8;
+  padding-top: 12px;
+}
+.agencyNote {
+  white-space: pre-line;
+}
+@media print {
+  .printOnly {font-size:12px;margin:0}
+  .printOnly h2 {font-size:26px}
+  .printOnly .panel h3 {font-size:17px}
+  .printOnly .panel p,.printOnly .proposalChanges p {margin:6px 0}
+  .printOnly small {font-size:10px}
+  .printOnly .metric>div {font-size:11px}
+  .printOnly .metric strong {margin:6px 0}
+  .printOnly .proposalChanges {padding:8px}
+  .printOnly .forecast {font-size:11px}
+  .printOnly {
+    gap: 12px;
+  }
+  .printOnly .panel {
+    break-inside: auto;
+  }
+  .printOnly tr,
+  .printOnly .forecast {
+    break-inside: avoid;
+  }
+  .printOnly h3 {
+    break-after: avoid;
+  }
+  .printOnly .scroll {
+    overflow: visible;
+  }
+  .printOnly table {
+    table-layout: fixed;
+  }
+  .printOnly td,
+  .printOnly th {
+    overflow-wrap: anywhere;
+  }
+  .printOnly .name svg {
+    display: none;
+  }
+  .printOnly .metric svg {
+    display: none;
+  }
+}
+.assistant {
+  background: linear-gradient(135deg, #f4f3ff, #effafa);
+  padding: clamp(16px, 3vw, 42px);
+}
+.assistant .row {
+  margin-bottom: 24px;
+  gap: 12px;
+}
+.assistant .row button {
+  font-size: 14px;
+  text-decoration: underline;
+}
+.assistant .chatLog {
+  max-height: 420px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 18px 0;
+}
+.assistant .question {
+  background: #13132d;
+  color: white;
+  padding: 12px 18px;
+  max-width: 90%;
+  width: fit-content;
+  margin: 16px 0 0 auto;
+  border-radius: 6px 6px 0 6px;
+}
+.assistant .chatLog p {
+  white-space: pre-line;
+  background: white;
+  padding: 15px 18px;
+  color: #151630;
+  border-radius: 6px 6px 6px 0;
+  margin: 12px 0;
+}
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.suggestions button {
+  border: 1px solid #bcbcd2;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  text-align: left;
+}
+.suggestions button:hover {
+  background: white;
+}
+.assistant form {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+.assistant input {
+  min-width: 0;
+  flex: 1;
+  background: white;
+  border: 1px solid #bcbcd2;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 16px;
+}
+.assistant button:disabled {
+  cursor: default;
+}
